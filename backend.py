@@ -1,15 +1,16 @@
 import os
 import time
-import networkx as nx
 import matplotlib.pyplot as plt
 import networkx as nx
-G = nx.Graph()
 
 from dotenv import load_dotenv
 
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_community.vectorstores import Chroma
 from langchain_huggingface import HuggingFaceEmbeddings
+from sentence_transformers import CrossEncoder
+
+
 
 load_dotenv()
 llm = ChatGoogleGenerativeAI(
@@ -31,11 +32,20 @@ retriever = vectordb.as_retriever(
 
 from rank_bm25 import BM25Okapi
 
-chunk_texts = [
-    doc.page_content
-    for doc in chunks
+# Load documents stored in ChromaDB
+stored_data = vectordb.get()
+
+chunk_texts = stored_data["documents"]
+
+# Convert stored texts back into LangChain Documents
+from langchain_core.documents import Document
+
+chunks = [
+    Document(page_content=text)
+    for text in chunk_texts
 ]
 
+# Build BM25 index
 tokenized_corpus = [
     text.lower().split()
     for text in chunk_texts
@@ -43,7 +53,7 @@ tokenized_corpus = [
 
 bm25 = BM25Okapi(tokenized_corpus)
 
-print("BM25 Ready")
+print(f"BM25 Ready - {len(chunks)} chunks loaded")
 
 def bm25_search(query, k=5):
     tokenized_query = query.lower().split()
@@ -54,6 +64,9 @@ def bm25_search(query, k=5):
         reverse=True
     )[:k]
     return [chunks[i] for i in ranked_indices]
+
+def retrieve_relationship_docs(question):
+    return retrieve_documents(question)
 
 def hybrid_search(query, k=5):
     dense_docs = retriever.invoke(query)
@@ -73,6 +86,11 @@ def hybrid_search(query, k=5):
 ##Query rewriter
 def rewrite_query(question):
     return question
+
+reranker = CrossEncoder(
+    "cross-encoder/ms-marco-MiniLM-L-6-v2"
+)
+
 
 
 def rerank_docs(question, docs):

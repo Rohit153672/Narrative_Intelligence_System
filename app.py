@@ -1,6 +1,4 @@
 import streamlit as st
-import networkx as nx
-import matplotlib.pyplot as plt
 from backend import *
 
 st.set_page_config(
@@ -73,18 +71,9 @@ with tab4:
         )
         st.write(result)
 
-def draw_graph():
-    plt.figure(figsize=(10,6))
-    pos = nx.spring_layout(
-        G,
-        seed=42
-    )
-    nx.draw(
-        G,
-        pos,
-        with_labels=True
-    )
-    return plt
+
+
+
 
 with tab5:
 
